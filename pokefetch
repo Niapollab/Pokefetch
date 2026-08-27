@@ -1,0 +1,61 @@
+#!/usr/bin/env sh
+
+PF_WIDTH=${PF_WIDTH:-32}
+
+fetch() {
+  fastfetch --logo none "$@"
+}
+
+get_text_height() {
+  printf '%s\n' "$1" | wc -l
+}
+
+get_text_width() {
+  esc="$(printf '\033')"
+  printf '%s\n' "$1" \
+    | sed "s/${esc}\[[0-9;]*m//g" \
+    | awk '{ if (length > max) max = length } END { print max }'
+}
+
+fetcher_height=$(get_text_height "$(fetch)")
+
+pokemon=$(pokego --list | awk '
+  BEGIN { srand(); }
+  { lines[NR] = $0 }
+  END {
+    if (NR > 0) {
+      start = int(rand() * NR) + 1;
+      for (i = 0; i < NR; i++) {
+        print lines[((start + i - 1) % NR) + 1];
+      }
+    }
+  }
+  ' | while IFS= read -r name; do
+    [ -z "$name" ] && continue
+    art=$(pokego --name "$name" --no-title)
+
+    max_w="$PF_WIDTH"
+    max_h="$fetcher_height"
+
+    if [ "$max_w" -ne -1 ]; then
+      w=$(get_text_width "$art")
+      [ "$w" -gt "$max_w" ] && continue
+    fi
+
+    if [ "$max_h" -ne -1 ]; then
+      h=$(get_text_height "$art")
+      [ "$h" -gt "$max_h" ] && continue
+    fi
+
+    printf '%s' "$art"
+    break
+done)
+
+pokemon_height=$(get_text_height "$pokemon")
+pokemon_width=$(get_text_width "$pokemon")
+
+pad_top=$(((fetcher_height - pokemon_height) / 2))
+pad_left=$(((PF_WIDTH - pokemon_width) / 2))
+pad_right=$(((PF_WIDTH - pokemon_width + 1) / 2))
+
+echo "$pokemon" | fetch --file-raw - --logo-padding-top "$pad_top" --logo-padding-left "$pad_left" --logo-padding-right "$pad_right"
