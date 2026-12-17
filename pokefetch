@@ -58,4 +58,4 @@ pad_top=$(((fetcher_height - pokemon_height) / 2))
 pad_left=$(((PF_WIDTH - pokemon_width) / 2))
 pad_right=$(((PF_WIDTH - pokemon_width + 1) / 2))
 
-echo "$pokemon" | fetch --file-raw - --logo-padding-top "$pad_top" --logo-padding-left "$pad_left" --logo-padding-right "$pad_right"
+echo "$pokemon" | fetch --file-raw - --logo-padding-top "$pad_top" --logo-padding-left "$pad_left" --logo-padding-right "$pad_right" "$@"
